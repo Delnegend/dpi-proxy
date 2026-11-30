@@ -32,12 +32,13 @@ curl -fsSL https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main
 - Connect applications using ordinary HTTP proxy requests or HTTPS tunnels.
 - Split outgoing TLS traffic to help connections pass traffic inspection.
 - Run locally as a service, standalone executable, or non-root container.
+- Embed it in a Rust program as a library (`dpi_proxy::Proxy`).
 - Survives network drops with clean connection teardowns and safe retry invariants.
 
 ## Documentation
 
 - **[Architecture](docs/architecture.md)**: HTTP proxying, TLS record splitting, and safe retry invariants.
-- **[Development](docs/development.md)**: Building from source, running tests, and cargo verification.
+- **[Development](docs/development.md)**: Building from source, running tests, cargo verification, and using it as a library.
 - **[Deployment](docs/deployment.md)**: Installation via Homebrew, MSI, release archives, and container setups; see [configuration](docs/configuration.md) for client setup.
 
 ## License

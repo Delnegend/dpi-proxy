@@ -27,11 +27,12 @@ highlights:
   - "Connect applications using ordinary HTTP proxy requests or HTTPS tunnels."
   - "Split outgoing TLS traffic to help connections pass traffic inspection."
   - "Run locally as a service, standalone executable, or non-root container."
+  - "Embed it in a Rust program as a library (`dpi_proxy::Proxy`)."
   - "Survives network drops with clean connection teardowns and safe retry invariants."
 
 documentation:
   architecture: "HTTP proxying, TLS record splitting, and safe retry invariants."
-  development: "Building from source, running tests, and cargo verification."
+  development: "Building from source, running tests, cargo verification, and using it as a library."
   deployment: "Installation via Homebrew, MSI, release archives, and container setups; see [configuration](docs/configuration.md) for client setup."
 
 license:

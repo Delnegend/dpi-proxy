@@ -6,11 +6,28 @@ use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
 
-#[derive(Clone, Copy, Debug, Default)]
-pub(crate) struct BypassConfig {
-    pub(crate) split_sni: bool,
-    pub(crate) retry_on_reset: bool,
-    pub(crate) timeout: Option<Duration>,
+/// How connections are altered on their way out.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct BypassConfig {
+    /// Split a TLS `ClientHello` after the first byte of its server name.
+    pub split_sni: bool,
+    /// Reconnect once, re-sending the split `ClientHello`, when the first TLS
+    /// exchange is reset. Never applies once more client data was forwarded.
+    pub retry_on_reset: bool,
+    /// How long to wait for the server's first reply after the split
+    /// `ClientHello` before treating the attempt as failed. `None` waits forever.
+    pub timeout: Option<Duration>,
+}
+
+impl Default for BypassConfig {
+    /// The executable's defaults: split, retry, and a 6-second reply timeout.
+    fn default() -> Self {
+        Self {
+            split_sni: true,
+            retry_on_reset: true,
+            timeout: Some(Duration::from_secs(6)),
+        }
+    }
 }
 
 fn word(bytes: &[u8], offset: usize) -> Option<usize> {

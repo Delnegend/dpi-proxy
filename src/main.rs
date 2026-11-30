@@ -1,16 +1,16 @@
-mod bypass;
-mod proxy;
+//! The `dpi-proxy` executable: reads its settings from the environment (or a
+//! `.env` file) and runs the proxy from the `dpi_proxy` library until stopped.
+
 #[cfg(windows)]
 mod windows_service;
 
 use std::error::Error;
 use std::io;
 use std::str::FromStr;
-use std::sync::Arc;
 use std::time::Duration;
 
-use bypass::BypassConfig;
 use dotenv::{EnvLoader, EnvMap};
+use dpi_proxy::BypassConfig;
 use tokio::net::TcpListener;
 
 struct Options {
@@ -94,7 +94,7 @@ fn run_console() -> Result<(), Box<dyn Error>> {
         let listener = TcpListener::bind((options.address.as_str(), options.port)).await?;
         eprintln!("dpi-proxy listening on {}", listener.local_addr()?);
         tokio::select! {
-            result = proxy::serve(listener, Arc::new(options.bypass)) => result?,
+            result = dpi_proxy::serve(listener, options.bypass) => result?,
             result = shutdown_signal() => result?,
         }
         Ok(())

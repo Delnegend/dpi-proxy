@@ -24,8 +24,14 @@ const MAX_CONNECTIONS: usize = 512;
 const IO_TIMEOUT: Duration = Duration::from_secs(30);
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
-/// Serve clients until the listener fails. Each connection runs independently.
-pub(crate) async fn serve(listener: TcpListener, config: Arc<BypassConfig>) -> io::Result<()> {
+/// Serve clients on `listener` until it fails. Each connection runs in its
+/// own task, at most 512 at once.
+///
+/// # Errors
+///
+/// Returns the error that stopped the listener from accepting.
+pub async fn serve(listener: TcpListener, config: BypassConfig) -> io::Result<()> {
+    let config = Arc::new(config);
     let slots = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     loop {
         let permit = slots

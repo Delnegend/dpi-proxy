@@ -4,8 +4,8 @@ use std::error::Error;
 use std::ffi::{c_ulong, c_void};
 use std::io;
 use std::ptr::{null, null_mut};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicPtr, Ordering};
-use std::sync::{Arc, Mutex};
 use tokio::net::TcpListener;
 use tokio::sync::oneshot;
 use windows_sys::Win32::Foundation::GetLastError;
@@ -16,7 +16,7 @@ use windows_sys::Win32::System::Services::{
     StartServiceCtrlDispatcherA,
 };
 
-use crate::{load_config, proxy};
+use crate::load_config;
 
 static SERVICE_NAME: &[u8] = b"DpiProxy\0";
 static SERVICE_STATUS_HANDLE_VAL: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
@@ -146,7 +146,7 @@ unsafe extern "system" fn service_main(
         }
 
         tokio::select! {
-            _ = proxy::serve(listener, Arc::new(options.bypass)) => {}
+            _ = dpi_proxy::serve(listener, options.bypass) => {}
             _ = rx => {}
         }
     });
