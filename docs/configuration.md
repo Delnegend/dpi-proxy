@@ -2,10 +2,12 @@
 
 ## Client setup
 
-Configure your system to use `proxy.pac`. The script routes internet traffic through `dpi-proxy` on port `18118` while bypassing local CIDR ranges, localhost, and Tailscale directly.
+Configure your system to use `steam.pac`. The script routes only Steam-related domains (store, community, downloads, CDNs) through `dpi-proxy` on port `18118` and sends everything else directly. The installers (MSI and `install.sh`) use it by default.
+
+To route all traffic through the proxy instead (still bypassing local CIDR ranges, localhost, and Tailscale), use `scripts/proxy.pac` with the same URL pattern.
 
 PAC script URL:
-`https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/proxy.pac`
+`https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/steam.pac`
 
 ### Windows
 
@@ -15,7 +17,7 @@ The MSI installer automatically configures the PAC script and sets physical netw
 - **GUI:** In Windows Search, type **Proxy settings** and open it. Under **Automatic proxy setup**, turn on **Use setup script**, paste the PAC URL into **Script address**, and click **Save**.
 - **CLI (PowerShell):**
   ```powershell
-  Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -Name AutoConfigURL -Value 'https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/proxy.pac'
+  Set-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -Name AutoConfigURL -Value 'https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/steam.pac'
   ```
 
 #### Manual system proxy
@@ -30,7 +32,7 @@ Windows Search → **Proxy settings** → under **Manual proxy setup**, click **
 - **CLI:**
   ```bash
   kwriteconfig6 --file kioslaverc --group "Proxy Settings" --key "ProxyType" 2
-  kwriteconfig6 --file kioslaverc --group "Proxy Settings" --key "Proxy Config Script" "https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/proxy.pac"
+  kwriteconfig6 --file kioslaverc --group "Proxy Settings" --key "Proxy Config Script" "https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/steam.pac"
   qdbus org.kde.kded6 /kded org.kde.kded6.reconfigure
   ```
 
@@ -56,7 +58,7 @@ If you prefer to route only specific blocked domains through the proxy using KDE
 - **CLI:**
   ```bash
   gsettings set org.gnome.system.proxy mode 'auto'
-  gsettings set org.gnome.system.proxy autoconfig-url 'https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/proxy.pac'
+  gsettings set org.gnome.system.proxy autoconfig-url 'https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/steam.pac'
   ```
 
 #### Manual system proxy

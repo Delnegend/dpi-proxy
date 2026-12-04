@@ -50,8 +50,8 @@
         <File Id="DpiProxyExe"
               Source="$(var.BinaryPath)"
               KeyPath="yes" />
-        <File Id="ProxyPac"
-              Source="scripts\proxy.pac" />
+        <File Id="SteamPac"
+              Source="scripts\steam.pac" />
         <File Id="ConfigureDnsScript"
               Source="installer\configure-dns.ps1" />
         <File Id="LicenseMit"
@@ -92,7 +92,7 @@
                        Key="Software\Microsoft\Windows\CurrentVersion\Internet Settings"
                        Name="AutoConfigURL"
                        Type="string"
-                       Value="https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/proxy.pac"
+                       Value="https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main/scripts/steam.pac"
                        KeyPath="yes" />
       </Component>
     </ComponentGroup>
