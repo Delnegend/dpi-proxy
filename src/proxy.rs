@@ -19,9 +19,13 @@ use crate::bypass::{self, BypassConfig};
 mod proxy_body;
 use proxy_body::RequestStream;
 
+/// Largest request header block, in bytes.
 const MAX_HEADER: usize = 64 * 1024;
+/// Most client connections handled at once.
 const MAX_CONNECTIONS: usize = 512;
+/// How long to wait on a silent client before giving up.
 const IO_TIMEOUT: Duration = Duration::from_secs(30);
+/// How long to wait for an upstream connection to open.
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Serve clients on `listener` until it fails. Each connection runs in its
@@ -51,38 +55,54 @@ pub async fn serve(listener: TcpListener, config: BypassConfig) -> io::Result<()
     }
 }
 
+/// A parsed client request.
 struct Request {
+    /// HTTP method, such as `GET` or `CONNECT`.
     method: String,
+    /// Request target exactly as sent.
     target: String,
+    /// Header names (lowercased) and values.
     headers: Vec<(String, Vec<u8>)>,
+    /// How the request body is framed.
     body: Body,
+    /// Whether the client sent `Expect: 100-continue`.
     expect_continue: bool,
 }
 
 #[derive(Clone, Copy)]
+/// How a request body is framed.
 enum Body {
+    /// No body.
     None,
+    /// A `Content-Length` body of this many bytes.
     Length(u64),
+    /// A chunked body.
     Chunked,
 }
 
+/// An error to report to the client as an HTTP status.
 struct HttpError {
+    /// Status code.
     status: u16,
+    /// Status reason phrase.
     reason: &'static str,
 }
 impl HttpError {
+    /// 400: the request is malformed.
     const fn bad() -> Self {
         Self {
             status: 400,
             reason: "Bad Request",
         }
     }
+    /// 413: the request is too big.
     const fn large() -> Self {
         Self {
             status: 413,
             reason: "Content Too Large",
         }
     }
+    /// 408: the client took too long.
     const fn timeout() -> Self {
         Self {
             status: 408,
@@ -91,6 +111,7 @@ impl HttpError {
     }
 }
 
+/// Send an empty response with the given status and close the connection.
 async fn response(stream: &mut TcpStream, status: u16, reason: &str) -> io::Result<()> {
     stream
         .write_all(
@@ -100,6 +121,7 @@ async fn response(stream: &mut TcpStream, status: u16, reason: &str) -> io::Resu
         .await
 }
 
+/// Serve one client connection: read its request, then forward it or tunnel it.
 async fn handle(mut stream: TcpStream, config: &BypassConfig) -> io::Result<()> {
     let mut buffered = Vec::with_capacity(4096);
     let header_end = loop {
@@ -172,6 +194,7 @@ async fn handle(mut stream: TcpStream, config: &BypassConfig) -> io::Result<()> 
         .map_err(|e| io::Error::new(e.kind(), format!("{target}: {e}")))
 }
 
+/// Offset just past the blank line that ends the header block, if present.
 fn find_end(bytes: &[u8]) -> Option<usize> {
     bytes
         .windows(4)
@@ -179,6 +202,7 @@ fn find_end(bytes: &[u8]) -> Option<usize> {
         .and_then(|p| p.checked_add(4))
 }
 
+/// Read more client bytes into `buf` without letting it grow past `limit`.
 async fn read_more(
     stream: &mut TcpStream,
     buf: &mut Vec<u8>,
@@ -199,6 +223,7 @@ async fn read_more(
     Ok(n)
 }
 
+/// Parse and validate a request's header block.
 fn parse_request(bytes: &[u8]) -> Result<Request, HttpError> {
     let mut fields = [httparse::EMPTY_HEADER; 128];
     let mut parsed = httparse::Request::new(&mut fields);
@@ -276,6 +301,7 @@ fn parse_request(bytes: &[u8]) -> Result<Request, HttpError> {
     })
 }
 
+/// Strip leading and trailing spaces and tabs.
 const fn trim_ows(mut value: &[u8]) -> &[u8] {
     while let Some((&first, rest)) = value.split_first() {
         if first != b' ' && first != b'\t' {
@@ -292,6 +318,8 @@ const fn trim_ows(mut value: &[u8]) -> &[u8] {
     value
 }
 
+/// Turn a `host[:port]` into `host:port`, using `default_port` when none is
+/// given. Rejects empty hosts and user info.
 fn authority_target(value: &str, default_port: Option<u16>) -> Result<String, HttpError> {
     let authority: Authority = value.parse().map_err(|_| HttpError::bad())?;
     if authority.host().is_empty() || value.contains('@') {
@@ -309,6 +337,8 @@ fn authority_target(value: &str, default_port: Option<u16>) -> Result<String, Ht
     Ok(format!("{}:{port}", authority.host()))
 }
 
+/// Split a forward-proxy request into the upstream `host:port` to connect to,
+/// the path to request, and the authority for the `Host` header.
 fn forward_target(request: &Request) -> Result<(String, String, String), HttpError> {
     let uri: Uri = request.target.parse().map_err(|_| HttpError::bad())?;
     let (authority, path) = if let Some(scheme) = uri.scheme_str() {
@@ -356,6 +386,8 @@ fn forward_target(request: &Request) -> Result<(String, String, String), HttpErr
     Ok((target, path, authority))
 }
 
+/// Build the request head to send upstream, dropping hop-by-hop headers and
+/// closing the connection after one response.
 fn forward_headers(req: &Request, path: &str, host: &str) -> Result<Vec<u8>, HttpError> {
     let mut hop = vec![
         "connection".to_string(),
@@ -397,6 +429,7 @@ fn forward_headers(req: &Request, path: &str, host: &str) -> Result<Vec<u8>, Htt
     Ok(out)
 }
 
+/// Whether `b` is allowed in an HTTP token such as a header name.
 fn is_token(b: u8) -> bool {
     b.is_ascii_alphanumeric() || b"!#$%&'*+-.^_`|~".contains(&b)
 }

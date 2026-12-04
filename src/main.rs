@@ -13,12 +13,17 @@ use dotenv::{EnvLoader, EnvMap};
 use dpi_proxy::BypassConfig;
 use tokio::net::TcpListener;
 
+/// Settings read from the environment.
 struct Options {
+    /// Address to listen on.
     address: String,
+    /// Port to listen on.
     port: u16,
+    /// How connections are altered.
     bypass: BypassConfig,
 }
 
+/// Read environment setting `name`, or parse `default` when it is unset.
 fn setting<T: FromStr>(env: &EnvMap, name: &str, default: &str) -> Result<T, io::Error> {
     let value = env.get(name).map_or(default, String::as_str);
     value.parse().map_err(|_| {
@@ -29,6 +34,7 @@ fn setting<T: FromStr>(env: &EnvMap, name: &str, default: &str) -> Result<T, io:
     })
 }
 
+/// Build [`Options`] from the environment and an optional `.env` file.
 fn load_config() -> Result<Options, Box<dyn Error>> {
     let env = EnvLoader::new().required(false).load()?;
     let seconds: f64 = setting(&env, "DPI_PROXY_TIMEOUT_SECS", "6")?;
@@ -52,6 +58,7 @@ fn load_config() -> Result<Options, Box<dyn Error>> {
     })
 }
 
+/// Wait for SIGTERM or SIGINT.
 #[cfg(unix)]
 async fn shutdown_signal() -> io::Result<()> {
     let mut terminate = tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())?;
@@ -62,6 +69,7 @@ async fn shutdown_signal() -> io::Result<()> {
     }
 }
 
+/// Wait for Ctrl+C.
 #[cfg(not(unix))]
 async fn shutdown_signal() -> io::Result<()> {
     tokio::signal::ctrl_c().await?;
@@ -85,6 +93,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     run_console()
 }
 
+/// Run the proxy in the foreground until it is stopped.
 fn run_console() -> Result<(), Box<dyn Error>> {
     let rt = tokio::runtime::Builder::new_multi_thread()
         .enable_all()

@@ -35,9 +35,11 @@ windows-sys = { version = "0.61", optional = true, features = [
 ] }
 [lints.rust]
 unreachable_pub = "warn"
+missing_docs = "deny"
 
 [lints.clippy]
 redundant_pub_crate = "allow"
+missing_docs_in_private_items = { level = "deny", priority = 1 }
 pedantic = { level = "deny", priority = -1 }
 nursery = { level = "deny", priority = -1 }
 unwrap_used = "deny"

@@ -10,25 +10,46 @@ use tokio::{
     net::TcpStream,
 };
 
+/// A client connection that reads as exactly one request body and then ends.
 pub(super) struct RequestStream {
+    /// The client connection.
     stream: TcpStream,
+    /// Bytes already read from the client but not yet handed out.
     input: Vec<u8>,
+    /// How much of `input` has been consumed.
     offset: usize,
+    /// Where we are in the body framing.
     state: State,
+    /// Trailer bytes seen so far, capped at `MAX_HEADER`.
     trailer_bytes: usize,
 }
 
+/// Position within the body framing.
 enum State {
+    /// Bytes left of a `Content-Length` body.
     Length(u64),
-    Line { trailer: bool, bytes: Vec<u8> },
+    /// Reading a chunk-size line, or a trailer line when `trailer` is set.
+    Line {
+        /// Whether this line is a trailer rather than a chunk size.
+        trailer: bool,
+        /// The line read so far, without its line ending.
+        bytes: Vec<u8>,
+    },
+    /// Bytes left of the current chunk.
     Data(u64),
+    /// Expecting the carriage return after a chunk.
     DataCr,
+    /// Expecting the line feed after a chunk.
     DataLf,
+    /// The whole body has been read.
     Done,
+    /// The body was malformed or cut short.
     Invalid,
 }
 
 impl RequestStream {
+    /// Wrap `stream`, starting from `input` (bytes read past the headers), to
+    /// read a body framed as `body`.
     pub(super) const fn new(stream: TcpStream, input: Vec<u8>, body: Body) -> Self {
         let state = match body {
             Body::None | Body::Length(0) => State::Done,
@@ -47,6 +68,8 @@ impl RequestStream {
         }
     }
 
+    /// Feed one byte of a chunk-size or trailer line, returning `false` if it
+    /// makes the framing invalid.
     fn line_byte(&mut self, byte: u8) -> bool {
         let State::Line { trailer, bytes } = &mut self.state else {
             return false;

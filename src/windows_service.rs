@@ -18,10 +18,15 @@ use windows_sys::Win32::System::Services::{
 
 use crate::load_config;
 
+/// Name the service is registered under, NUL-terminated for the Win32 API.
 static SERVICE_NAME: &[u8] = b"DpiProxy\0";
+/// Handle used to report status to the Service Control Manager.
 static SERVICE_STATUS_HANDLE_VAL: AtomicPtr<c_void> = AtomicPtr::new(null_mut());
+/// Sender that tells the proxy to stop when the service is stopped.
 static SHUTDOWN_TX: Mutex<Option<oneshot::Sender<()>>> = Mutex::new(None);
 
+/// Hand control to the Service Control Manager. Returns `false` when started
+/// from a console instead, so the caller can run in the foreground.
 pub(crate) fn run() -> Result<bool, Box<dyn Error>> {
     let service_table = [
         SERVICE_TABLE_ENTRYA {
@@ -52,6 +57,7 @@ pub(crate) fn run() -> Result<bool, Box<dyn Error>> {
     Ok(true)
 }
 
+/// Handles stop and shutdown requests from the Service Control Manager.
 unsafe extern "system" fn service_handler(
     dw_control: u32,
     _dw_event_type: u32,
@@ -86,6 +92,7 @@ unsafe extern "system" fn service_handler(
     }
 }
 
+/// Service entry point: reports status and runs the proxy until stopped.
 unsafe extern "system" fn service_main(
     _dw_num_service_args: c_ulong,
     _lp_service_arg_vectors: *mut *mut u8,

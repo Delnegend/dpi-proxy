@@ -1,3 +1,4 @@
+//! DPI bypass: splitting the TLS `ClientHello` and relaying connections.
 // TLS record splitting is based on ByeDPI (Copyright 2024 hufrea, MIT).
 use std::io;
 use std::net::SocketAddr;
@@ -30,6 +31,7 @@ impl Default for BypassConfig {
     }
 }
 
+/// Read a big-endian `u16` at `offset`, or `None` if it is out of range.
 fn word(bytes: &[u8], offset: usize) -> Option<usize> {
     let [a, b] = bytes.get(offset..offset.checked_add(2)?)? else {
         return None;
@@ -37,7 +39,9 @@ fn word(bytes: &[u8], offset: usize) -> Option<usize> {
     Some(usize::from(u16::from_be_bytes([*a, *b])))
 }
 
-// The returned offset is immediately after the first byte of the TLS SNI.
+/// Find where to split a TLS `ClientHello`: returns the offset just after the
+/// first byte of the server name and the end of the TLS record, or `None` if
+/// `data` is not a complete `ClientHello` with a server name.
 fn sni_split(data: &[u8]) -> Option<(usize, usize)> {
     if data.first() != Some(&22) || data.get(1) != Some(&3) || data.get(5) != Some(&1) {
         return None;
@@ -93,6 +97,8 @@ fn sni_split(data: &[u8]) -> Option<(usize, usize)> {
     None
 }
 
+/// Send the `ClientHello` as two TLS records divided at `split`, followed by any
+/// bytes after the record's `end`.
 async fn send_split(
     upstream: &mut TcpStream,
     data: &[u8],
@@ -137,6 +143,8 @@ async fn send_split(
     upstream.write_all(&rec2).await
 }
 
+/// Open a TCP connection to `target` (`host:port`), trying IPv4 addresses
+/// first and returning the last error if none connect.
 pub(crate) async fn connect(target: &str) -> io::Result<TcpStream> {
     let mut addrs: Vec<SocketAddr> = tokio::net::lookup_host(target).await?.collect();
     addrs.sort_by_key(|addr| !addr.is_ipv4());
@@ -152,6 +160,7 @@ pub(crate) async fn connect(target: &str) -> io::Result<TcpStream> {
     }
     Err(last_err.unwrap_or_else(|| io::Error::new(io::ErrorKind::NotFound, "no addresses found")))
 }
+/// Pass bytes both ways between `client` and `upstream` until either side closes.
 async fn copy<C: AsyncRead + AsyncWrite + Unpin>(
     client: &mut C,
     upstream: &mut TcpStream,
@@ -160,7 +169,9 @@ async fn copy<C: AsyncRead + AsyncWrite + Unpin>(
     Ok(())
 }
 
-// Only a TLS ClientHello can be retried: replaying HTTP requests could repeat a purchase or upload.
+/// Relay an established tunnel, splitting the first `ClientHello` in `initial`
+/// per `config`. Only a TLS `ClientHello` can be retried: replaying HTTP
+/// requests could repeat a purchase or upload.
 #[expect(
     clippy::too_many_lines,
     reason = "Keeps the TLS retry and stream state together"
@@ -302,6 +313,7 @@ pub(crate) async fn relay_connected<C: AsyncRead + AsyncWrite + Unpin>(
     }
 }
 
+/// Whether `error` looks like the connection was cut, which is worth one retry.
 fn retryable_error(error: &io::Error) -> bool {
     matches!(
         error.kind(),

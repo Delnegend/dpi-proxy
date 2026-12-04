@@ -39,7 +39,9 @@ pub use proxy::serve;
 /// called. Connections already open at that point finish on their own.
 #[derive(Debug)]
 pub struct Proxy {
+    /// Address the listener is bound to.
     addr: SocketAddr,
+    /// Background task running the accept loop.
     task: JoinHandle<io::Result<()>>,
 }
 
