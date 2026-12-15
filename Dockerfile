@@ -11,7 +11,7 @@ RUN --mount=type=cache,id=cargo-registry,target=/usr/local/cargo/registry \
 
 FROM debian:trixie-slim
 COPY --from=build /usr/local/bin/dpi-proxy /usr/local/bin/dpi-proxy
-USER 10001:10001
 ENV DPI_PROXY_HOST=0.0.0.0
 EXPOSE 18118
+USER 10001:10001
 ENTRYPOINT ["/usr/local/bin/dpi-proxy"]
