@@ -55,7 +55,7 @@ jobs:
       version: ${{ needs.prepare.outputs.version }}
       name: dpi-proxy
       target: x86_64-unknown-linux-musl
-      extra: scripts/steam.pac LICENSE-MIT LICENSE-APACHE
+      extra: scripts/steam.pac LICENSE
 
   build-windows:
     name: Build Windows (x86_64-pc-windows-msvc)

@@ -54,10 +54,8 @@
               Source="scripts\steam.pac" />
         <File Id="ConfigureDnsScript"
               Source="installer\configure-dns.ps1" />
-        <File Id="LicenseMit"
-              Source="LICENSE-MIT" />
-        <File Id="LicenseApache"
-              Source="LICENSE-APACHE" />
+        <File Id="License"
+              Source="LICENSE" />
         <ServiceInstall Id="DpiProxyServiceInstaller"
                         Type="ownProcess"
                         Name="DpiProxy"

@@ -6,7 +6,7 @@
 
 [![CI](https://badgers.space/github/checks/Delnegend/dpi-proxy/main?corner_radius=0&label=build)](https://github.com/Delnegend/dpi-proxy/actions)
 [![Release](https://badgers.space/github/release/Delnegend/dpi-proxy?corner_radius=0&color=ea7233)](https://github.com/Delnegend/dpi-proxy/releases)
-[![License](https://badgers.space/badge/license/MIT%20%7C%20Apache-2.0/007ec6?corner_radius=0)](LICENSE-MIT)
+[![License](https://badgers.space/badge/license/MIT%20%7C%20Apache-2.0/007ec6?corner_radius=0)](LICENSE)
 
 </div>
 
@@ -43,4 +43,4 @@ curl -fsSL https://raw.githubusercontent.com/Delnegend/dpi-proxy/refs/heads/main
 
 ## License
 
-Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.
+Dual-licensed under [MIT or Apache-2.0](LICENSE), at your option.
